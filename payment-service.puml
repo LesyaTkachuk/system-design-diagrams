@@ -1,0 +1,69 @@
+@startuml
+title Платіжний сервіс: архітектура під пікові навантаження
+
+actor User
+node "Edge/WAF + CDN" as WAF
+component "API Gateway" as APIGW
+component "Rate Limiter\n(token bucket/redis)" as RL
+database "Redis Cluster\n(Idempotency + Short-TTL Cache)" as Redis
+component "Payment API\n(Stateless, gRPC/REST)" as PayAPI
+component "Outbox\n(tx log)" as Outbox
+queue "Message Broker\n(Kafka/RabbitMQ)\n• payments.requests\n• payments.retries\n• payments.dlq" as MQ
+node "Payment Workers ASG\n(Auto-scaling HPA)" as Workers
+component "Circuit Breaker\n(per PSP)" as CB
+component "PSP Adapters\n(SOAP/REST)" as PSPs
+database "Payments DB\n(ACID, partitioning)" as DB
+component "Event Publisher\n(OrderPaid/Failed)" as EvtPub
+queue "Event Bus\n(domain events)" as Bus
+component "Observability\n(Metrics/Tracing/Alerts)" as Obs
+
+User --> WAF
+WAF --> APIGW
+APIGW --> RL : check quota
+RL --> APIGW : allow/deny
+APIGW --> PayAPI : POST /payments [sync]
+PayAPI --> Redis : get/set idempotency key
+PayAPI --> Outbox : append event (atomic tx)
+PayAPI --> DB : create payment record
+PayAPI --> MQ : enqueue payments.requests [async]
+
+MQ --> Workers : consume requests
+Workers --> CB : allow call?
+Workers --> PSPs : charge (SOAP/REST) [sync]
+PSPs --> Workers : result
+Workers --> MQ : enqueue payments.retries (on transient) [async]
+Workers --> MQ : enqueue payments.dlq (on terminal) [async]
+Workers --> DB : update status
+Workers --> EvtPub : publish OrderPaid/Failed
+EvtPub --> Bus : domain events [async]
+APIGW <-- PayAPI : 202 Accepted + status link
+
+Redis .. RL : shared backend
+Obs .. APIGW
+Obs .. PayAPI
+Obs .. Workers
+Obs .. PSPs
+
+note right of Redis
+• Кешування коротких даних (токени, ключі)
+• Idempotency keys для безпечних повторів
+end note
+
+note bottom of Workers
+Auto-scaling за метриками:
+• lag у черзі
+• RPS/latency
+• CPU/memory
+end note
+
+note bottom of MQ
+Гарантії: at-least-once,
+DLQ для «отруйних» повідомлень,
+backoff/джиттер ретраїв
+end note
+
+legend left
+[sync] - низька латентність, короткі виклики
+[async] - зняття піку, надійність через чергу
+endlegend
+@enduml

@@ -1,0 +1,90 @@
+flowchart LR
+  %% ==== Sources ====
+  subgraph Sources[Джерела подій]
+    S1[Сенсори трафіку]
+    S2[IoT: повітря, шум, температура]
+    S3[Паркінги, енергоспоживання]
+    S4[Аварійні сигнали]
+  end
+
+  %% ==== Transport ====
+  subgraph Transport[Транспорт подій]
+    K[Kafka (партиції, реплікація)]
+    DLQ[Kafka DLQ]
+  end
+
+  %% ==== Stream Processing ====
+  subgraph StreamProc[Потокова обробка]
+    F[Flink / Spark Streaming]
+    RRules[Правила критичних подій]
+    Alerts[Сервіс сповіщень]
+  end
+
+  %% ==== Batch Processing ====
+  subgraph BatchProc[Пакетна обробка]
+    SQ[Spark Batch]
+    Metastore[Hive Metastore]
+  end
+
+  %% ==== Storage ====
+  subgraph Storage[Сховище даних]
+    HDFS[HDFS / Object Storage]
+    Cass[Cassandra]
+    TS[Time-Series DB]
+  end
+
+  %% ==== Analytics ====
+  subgraph Analytics[Аналітика та доступ]
+    NB[Notebooks (Spark SQL)]
+    BI[BI Dashboard]
+    API[API для служб]
+  end
+
+  %% ==== Operations ====
+  subgraph Ops[Надійність і керування]
+    Schema[Schema Registry]
+    CKPT[Checkpoints / Savepoints]
+    Mon[Prometheus + Grafana]
+  end
+
+  %% ==== Flows ====
+  S1 --> K
+  S2 --> K
+  S3 --> K
+  S4 --> K
+
+  K --> F
+  F --> RRules
+  RRules --> Alerts
+  F --> Cass
+  F --> HDFS
+  F --> TS
+
+  K -.-> DLQ
+
+  HDFS --> SQ
+  Metastore --- SQ
+  SQ --> HDFS
+  SQ --> Cass
+
+  HDFS --> NB
+  HDFS --> BI
+  Cass --> API
+  API --> Alerts
+
+  Schema --- K
+  Schema --- F
+  CKPT --- F
+  Mon --- K
+  Mon --- F
+  Mon --- SQ
+
+  subgraph Responders[Служби реагування]
+    ESOC[Центр реагування]
+    Traffic[Транспортні служби]
+    Utilities[Комунальні служби]
+  end
+
+  Alerts --> ESOC
+  API --> Traffic
+  API --> Utilities

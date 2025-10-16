@@ -1,0 +1,219 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" version="28.0.7">
+  <diagram name="Smart City Architecture" id="smart-city-arch">
+    <mxGraphModel dx="1805" dy="2514" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="edge_group" value="EDGE / Джерела подій" style="swimlane;rounded=1;fillColor=#CCFFCC;strokeColor=#4CAF50;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="80" width="300" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="sensors" value="Сенсори IoT&#xa;(трафік, NO₂, температура, паркінги, енергія)" style="rounded=1;whiteSpace=wrap;fillColor=#E8F5E9;strokeColor=#4CAF50;" parent="edge_group" vertex="1">
+          <mxGeometry x="20" y="40" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_gw" value="Edge Gateway&#xa;(MQTT/HTTP, TLS, батчинг, ретраї)" style="rounded=1;whiteSpace=wrap;fillColor=#E8F5E9;strokeColor=#4CAF50;" parent="edge_group" vertex="1">
+          <mxGeometry x="20" y="150" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="transport_group" value="Транспорт подій / Streaming Bus" style="swimlane;rounded=1;fillColor=#FFF5CC;strokeColor=#F4B400;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="380" y="40" width="360" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="mqtt" value="MQTT Broker (опц.)" style="rounded=1;whiteSpace=wrap;fillColor=#FFF8E1;strokeColor=#F4B400;" parent="transport_group" vertex="1">
+          <mxGeometry x="20" y="50" width="150" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="kafka" value="Kafka Cluster&#xa;(partitions, RF=3, SASL/ACLs, Idempotent Producers)" style="rounded=1;whiteSpace=wrap;fillColor=#FFF8E1;strokeColor=#F4B400;" parent="transport_group" vertex="1">
+          <mxGeometry x="190" y="30" width="150" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="schema" value="Schema Registry&#xa;(Avro/Protobuf)" style="rounded=1;whiteSpace=wrap;fillColor=#FFF8E1;strokeColor=#F4B400;" parent="transport_group" vertex="1">
+          <mxGeometry x="190" y="150" width="150" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="kconnect" value="Kafka Connect" style="rounded=1;whiteSpace=wrap;fillColor=#FFF8E1;strokeColor=#F4B400;" parent="transport_group" vertex="1">
+          <mxGeometry x="190" y="240" width="150" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_to_mqtt" style="endArrow=block;strokeColor=#555555;" parent="1" source="edge_gw" target="mqtt" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mqtt_to_kconnect" value="Source Connector" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="mqtt" target="kconnect" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_to_kafka" value="HTTP/gRPC" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="edge_gw" target="kafka" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="stream_group" value="STREAM (Real-time)" style="swimlane;rounded=1;fillColor=#D6F5D6;strokeColor=#2E7D32;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="800" y="40" width="460" height="610" as="geometry" />
+        </mxCell>
+        <mxCell id="flink" value="Apache Flink Cluster&#xa;(CEP, windowing, exactly-once, RocksDB state, savepoints)" style="rounded=1;whiteSpace=wrap;fillColor=#F1FBF1;strokeColor=#2E7D32;" parent="stream_group" vertex="1">
+          <mxGeometry x="20" y="30" width="420" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="alert_router" value="Alert Router&#xa;(SLA, дедуп, retry/backoff, REST/gRPC/webhooks)" style="rounded=1;whiteSpace=wrap;fillColor=#F1FBF1;strokeColor=#2E7D32;" parent="stream_group" vertex="1">
+          <mxGeometry x="20" y="300" width="420" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cassandra" value="Cassandra / ScyllaDB&#xa;(гарячі дані, TTL, QUORUM R/W)" style="shape=cylinder3;whiteSpace=wrap;fillColor=#F1FBF1;strokeColor=#2E7D32;" parent="stream_group" vertex="1">
+          <mxGeometry y="400" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="pinot" value="Apache Pinot / ClickHouse RT&#xa;(реалтайм OLAP)" style="rounded=1;whiteSpace=wrap;fillColor=#F1FBF1;strokeColor=#2E7D32;" parent="stream_group" vertex="1">
+          <mxGeometry x="250" y="400" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="opensearch" value="OpenSearch / Elasticsearch&#xa;(логування/пошук)" style="rounded=1;whiteSpace=wrap;fillColor=#F1FBF1;strokeColor=#2E7D32;" parent="stream_group" vertex="1">
+          <mxGeometry x="20" y="510" width="420" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="note_cass" value="N ≥ 3, QUORUM R/W; TTL; PK=(event_key, ts) — дедуп" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="stream_group" vertex="1">
+          <mxGeometry x="-40" y="360" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="note_alert" value="Дедуп (event_key + time window), ретраї з backoff, SLA маршрути" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="stream_group" vertex="1">
+          <mxGeometry x="-90" y="275" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="kafka_to_flink" style="endArrow=block;strokeColor=#555555;" parent="1" source="kafka" target="flink" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flink_to_alert" value="alerts" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="flink" target="alert_router" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flink_to_cass" value="enriched events" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="flink" target="cassandra" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flink_to_pinot" value="real-time aggregates" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="flink" target="pinot" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flink_to_os" value="op/logs" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="flink" target="opensearch" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="response_group" value="Інтерфейс реагування" style="swimlane;rounded=1;fillColor=#FFCDD2;strokeColor=#C62828;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="1300" y="60" width="360" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="ops_ui" value="Оперативний центр&#xa;(Command UI, WebSockets)" style="rounded=1;whiteSpace=wrap;fillColor=#FFEBEE;strokeColor=#C62828;" parent="response_group" vertex="1">
+          <mxGeometry x="20" y="40" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ems" value="Екстрені служби / 311&#xa;(поліція/ДСНС/комунальні)" style="rounded=1;whiteSpace=wrap;fillColor=#FFEBEE;strokeColor=#C62828;" parent="response_group" vertex="1">
+          <mxGeometry x="20" y="140" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="alert_to_ops" value="Push/WS" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="alert_router" target="ops_ui" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="alert_to_ems" value="REST/gRPC/Webhooks" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="alert_router" target="ems" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lake_group" value="Data Lake / Історичне зберігання" style="swimlane;rounded=1;fillColor=#D9E1F2;strokeColor=#1E88E5;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="380" y="460" width="360" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="hdfs" value="HDFS / S3 Object Storage&#xa;(версіонування)" style="shape=cylinder3;whiteSpace=wrap;fillColor=#E3F2FD;strokeColor=#1E88E5;" parent="lake_group" vertex="1">
+          <mxGeometry x="20" y="40" width="150" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="delta" value="Delta Lake / Apache Hudi&#xa;(ACID, upsert, time travel, schema evolution)" style="shape=cylinder3;whiteSpace=wrap;fillColor=#E3F2FD;strokeColor=#1E88E5;" parent="lake_group" vertex="1">
+          <mxGeometry x="190" y="40" width="150" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kconnect_to_hdfs" value="Sink (raw)" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="kconnect" target="hdfs" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hdfs_to_delta" style="endArrow=block;strokeColor=#555555;" parent="1" source="hdfs" target="delta" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="batch_group" value="BATCH (Пакетна обробка)" style="swimlane;rounded=1;fillColor=#CCE0FF;strokeColor=#1565C0;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="800" y="710" width="460" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="airflow" value="Airflow / Dagster&#xa;(оркестрація пайплайнів)" style="rounded=1;whiteSpace=wrap;fillColor=#E3F2FD;strokeColor=#1565C0;" parent="batch_group" vertex="1">
+          <mxGeometry x="20" y="30" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="spark" value="Spark Cluster&#xa;(batch ETL, ML, валідації)" style="rounded=1;whiteSpace=wrap;fillColor=#E3F2FD;strokeColor=#1565C0;" parent="batch_group" vertex="1">
+          <mxGeometry x="240" y="30" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="clickhouse" value="ClickHouse / Druid&#xa;(щогодинні аналітичні витяги)" style="rounded=1;whiteSpace=wrap;fillColor=#E3F2FD;strokeColor=#1565C0;" parent="batch_group" vertex="1">
+          <mxGeometry x="240" y="120" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="note_ch" value="Шардінг + реплікація; TTL/tiered storage; Materialized Views" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="batch_group" vertex="1">
+          <mxGeometry x="180" y="210" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="note_airflow" value="Щогодинні пайплайни: зведення, валідації (Great Expectations), публікація у BI" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="batch_group" vertex="1">
+          <mxGeometry x="10" y="270" width="420" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="air_to_spark" style="endArrow=block;strokeColor=#555555;" parent="1" source="airflow" target="spark" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spark_to_delta" value="ETL/збагачення/компакція" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="spark" target="delta" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spark_to_ch" value="hourly aggregates" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="spark" target="clickhouse" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bi_group" value="Аналітика / Звіти" style="swimlane;rounded=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="1300" y="340" width="360" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="bi" value="Superset / Power BI&#xa;(дашборди, щогодинні зведення)" style="rounded=1;whiteSpace=wrap;fillColor=#FCE4EC;strokeColor=#6A1B9A;" parent="bi_group" vertex="1">
+          <mxGeometry x="20" y="40" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="nb" value="Jupyter Notebooks&#xa;(Data Science / Forecasting)" style="rounded=1;whiteSpace=wrap;fillColor=#FCE4EC;strokeColor=#6A1B9A;" parent="bi_group" vertex="1">
+          <mxGeometry x="20" y="130" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pino_to_bi" value="realtime dashboards" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="pinot" target="bi" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ch_to_bi" value="hourly summaries" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="clickhouse" target="bi" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="delta_to_nb" value="історична аналітика/ML" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="delta" target="nb" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gov_group" value="Керування даними / MLOps" style="swimlane;rounded=1;fillColor=#EEEEEE;strokeColor=#616161;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="380" y="750" width="360" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog" value="Data Catalog (Amundsen/Atlas)&#xa;+ Lineage (OpenLineage)" style="rounded=1;whiteSpace=wrap;fillColor=#FAFAFA;strokeColor=#616161;" parent="gov_group" vertex="1">
+          <mxGeometry x="20" y="30" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="dq" value="Data Quality: Great Expectations / Deequ" style="rounded=1;whiteSpace=wrap;fillColor=#FAFAFA;strokeColor=#616161;" parent="gov_group" vertex="1">
+          <mxGeometry x="20" y="100" width="320" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="feast" value="Feature Store (Feast) [опц.]" style="rounded=1;whiteSpace=wrap;fillColor=#FAFAFA;strokeColor=#616161;" parent="gov_group" vertex="1">
+          <mxGeometry x="20" y="160" width="320" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="delta_to_catalog" style="endArrow=block;strokeColor=#555555;" parent="1" source="delta" target="catalog" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spark_to_dq" style="endArrow=block;strokeColor=#555555;" parent="1" source="spark" target="dq" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spark_to_feast" style="endArrow=block;strokeColor=#555555;" parent="1" source="spark" target="feast" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_group" value="Безпека / Спостережність" style="swimlane;rounded=1;fillColor=#FFE0B2;strokeColor=#EF6C00;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="380" width="300" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="iam" value="IAM / OIDC (SSO)&#xa;RBAC/ABAC" style="rounded=1;whiteSpace=wrap;fillColor=#FFF3E0;strokeColor=#EF6C00;" parent="sec_group" vertex="1">
+          <mxGeometry x="20" y="30" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="prom" value="Prometheus + Grafana + Alertmanager&#xa;(метрики Kafka/Flink/DB, лаги)" style="rounded=1;whiteSpace=wrap;fillColor=#FFF3E0;strokeColor=#EF6C00;" parent="sec_group" vertex="1">
+          <mxGeometry x="20" y="110" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="clogs" value="Central Logs (OpenSearch)" style="rounded=1;whiteSpace=wrap;fillColor=#FFF3E0;strokeColor=#EF6C00;" parent="sec_group" vertex="1">
+          <mxGeometry x="20" y="190" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ops_to_iam" style="endArrow=block;strokeColor=#555555;" parent="1" source="ops_ui" target="iam" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bi_to_iam" style="endArrow=block;strokeColor=#555555;" parent="1" source="bi" target="iam" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="kafka_to_prom" value="лаг/партиції/ISR" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="kafka" target="prom" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flink_to_prom" value="чекпоінти/відставання" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="flink" target="prom" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ch_to_prom" value="репліка/шарди" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="clickhouse" target="prom" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="alert_to_logs" value="аудит/події" style="endArrow=block;strokeColor=#555555;labelBackgroundColor=#FFFFFF;" parent="1" source="alert_router" target="clogs" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note_kafka" value="Партиціонування; ReplicationFactor ≥3; multi-AZ; Idempotent Producers; Exactly-once (txn)" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="1" vertex="1">
+          <mxGeometry x="400" y="-20" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="note_flink" value="Checkpointing до HDFS/S3; Savepoints; Rescaling" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="1" vertex="1">
+          <mxGeometry x="880" y="-20" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="note_delta" value="ACID, MERGE ON keys; Time travel; Schema evolution; Compaction/Clustering" style="shape=note;whiteSpace=wrap;fillColor=#FFFF88;strokeColor=#999900;" parent="1" vertex="1">
+          <mxGeometry x="400" y="960" width="340" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

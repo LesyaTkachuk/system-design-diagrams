@@ -1,0 +1,62 @@
+@startuml
+title Онлайн-бронювання авіаквитків — послідовність та типи комунікацій
+
+actor WebApplication as Web
+participant "API Gateway (GraphQL)" as GQL
+participant "Tickets Service" as Tickets
+participant "Booking Service" as Booking
+participant "User Service" as User
+participant "Inventory Service" as Inventory
+participant "Recommendations Service" as Reco
+participant "Notification Service" as Notify
+participant "Analytics Service" as Analytics
+participant "Payment Service (SOAP, PSP)" as PSP
+participant "Event Bus (Kafka/RabbitMQ)" as Bus
+
+== Перегляд квитків ==
+Web -> GQL : query tickets [GraphQL, [sync]]
+GQL -> Inventory : getAvailableRoutes(...) [gRPC, [sync]]
+GQL -> Tickets : fetchTicketDetails(...) [gRPC/REST, [sync]]
+GQL -> Reco : getRecommended(userId, context) [gRPC, [sync]]
+Reco --> GQL : recommended tickets [sync]
+GQL --> Web : tickets + recommendations [sync]
+
+== Бронювання квитка ==
+Web -> GQL : mutation createBooking(...) [GraphQL, [sync]]
+GQL -> Booking : createBooking(cmd) [gRPC, [sync]]
+Booking -> User : validateUser(userId, status) [gRPC/REST, [sync]]
+User --> Booking : OK [sync]
+Booking -> Inventory : lockSeats(flightId, seats, ttl) [gRPC, [sync]]
+Booking -> Bus : BookingCreated(event) [[async]]
+Bus -> Notify : BookingCreated -> send "booking received" [[async]]
+Bus -> Analytics : BookingCreated [[async]]
+
+== Оплата ==
+group Payment
+  Booking -> PSP : ProcessPayment(bookingId, amount, idempotencyKey) [SOAP, [sync]]
+  alt success
+    PSP --> Booking : PaymentApproved [SOAP, [sync]]
+    Booking -> Inventory : confirmPurchase(bookingId) [gRPC, [sync]]
+    Booking -> Bus : PaymentSucceeded(event) [[async]]
+    Bus -> Notify : PaymentSucceeded -> send "payment received" [[async]]
+    Bus -> Notify : IssueETicket -> send e-ticket [[async]]
+    Bus -> Analytics : OrderPaid [[async]]
+    GQL <-- Booking : payment success [sync]
+    Web <-- GQL : payment successful [sync]
+  else failure
+    PSP --> Booking : PaymentDeclined [SOAP, [sync]]
+    Booking -> Bus : PaymentFailed(event) [[async]]
+    Bus -> Analytics : PaymentFailed [[async]]
+    GQL <-- Booking : payment error [sync]
+    Web <-- GQL : payment failed [sync]
+  end
+end group
+
+== Фонові події для рекомендацій (навчання/онлайн-оновлення) ==
+Bus -> Reco : UserEvents (views, clicks, purchases) [[async]]
+Bus -> Analytics : StreamAllEvents [[async]]
+
+== Після видачі e-ticket ==
+Notify -> Web : optional webhook/WS: notification status update [HTTP/WebSocket, [async]]
+
+@enduml

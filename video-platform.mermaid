@@ -1,0 +1,84 @@
+flowchart TD
+  subgraph Client
+    A[Web/Mobile Player]
+  end
+
+  A -->|HTTPS| CDN[CDN (HTTP/2/3, Multi-CDN, Edge)]
+  A -->|API| WAF[WAF/Rate Limit]
+  WAF --> LB[API Gateway / Load Balancer]
+
+  %% App services
+  subgraph App Services
+    S1[Video API]
+    S2[User/Auth Service]
+    S3[Comments Service]
+    S4[Upload Service]
+    S5[Recommendations API]
+    S6[Search API]
+  end
+  LB --> S1 & S2 & S3 & S5 & S6
+  LB --> S4
+
+  %% Caches
+  subgraph Cache
+    R1[Redis Cluster (KV/LFU)]
+  end
+  S1 --> R1
+  S3 --> R1
+  S5 --> R1
+
+  %% Messaging/Streaming
+  subgraph Stream
+    K[Kafka/Pulsar]
+  end
+  S1 --> K
+  S3 --> K
+  CDN -->|Logs/Events| K
+
+  %% Datastores
+  subgraph SQL
+    P0[(PostgreSQL Primary)]
+    P1[(Read Replicas)]
+  end
+  subgraph Doc
+    M0[(MongoDB PrimaryShard)]
+    M1[(Mongo Replicas)]
+  end
+  subgraph WideColumn
+    C0[(Cassandra/Bigtable)]
+  end
+  subgraph Search
+    E0[(OpenSearch/Elastic: Primary)]
+    E1[(Search Replicas)]
+  end
+  subgraph Objects
+    O0[(Object Storage S3/GCS)]
+    OR[Origin/Cache Shield]
+  end
+  subgraph ML
+    FS[(Feature Store / KV)]
+    DWH[(Data Lake / Warehouse)]
+  end
+
+  %% Links
+  S2 --- P0 & P1
+  S1 --- M0 & M1
+  S3 --- P0 & P1
+  S6 --- E0 & E1
+  S5 --- FS
+  S4 --> O0
+  OR --- O0
+  CDN <-->|Segments/Thumbs| OR
+
+  %% Transcoding
+  subgraph Media Pipeline
+    U[Ingest]
+    T[Transcode/Packager]
+  end
+  S4 --> U --> T --> O0
+  T --> K
+  K --> DWH
+  S1 --> C0
+  S5 --> C0
+  K --> FS
+  K --> C0

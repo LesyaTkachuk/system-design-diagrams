@@ -1,0 +1,29 @@
+@startuml
+title Інтеграція сервісу рекомендацій у платформу бронювання авіаквитків
+
+actor User
+participant "Web Application" as Web
+participant "GraphQL API" as API
+participant "Booking Service" as Booking
+participant "Inventory Service" as Inventory
+participant "Analytics Service" as Analytics
+participant "Recommendations Service (ML)" as Reco
+queue "Event Bus\n(Kafka / RabbitMQ)" as Bus
+
+== Отримання персональних рекомендацій ==
+User -> Web : Пошук квитків
+Web -> API : query flights [GraphQL, sync]
+API -> Reco : getRecommendations(userId, context) [gRPC, sync]
+Reco --> API : recommended flights
+API --> Web : tickets + recommendations
+
+== Обробка подій у реальному часі ==
+Booking -> Bus : BookingCreated / PaymentSucceeded [async]
+Analytics -> Bus : UserBehavior (clicks, searches) [async]
+Bus -> Reco : consume events [async]
+Reco -> Reco : ML model update (online learning)
+
+== Взаємодія з інвентарем ==
+Reco -> Inventory : fetch popular routes [gRPC, sync]
+
+@enduml

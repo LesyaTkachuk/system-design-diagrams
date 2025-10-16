@@ -1,0 +1,45 @@
+@startuml
+title Потік обробки платежу під час флеш-розпродажу (спрощено)
+
+actor Web
+participant "API Gateway" as GW
+participant "Rate Limiter" as RL
+participant "Payment API" as API
+database "Redis (Idempotency/Cache)" as R
+database "Payments DB" as DB
+queue "Broker: payments.requests" as Q
+participant "Payment Worker" as W
+participant "Circuit Breaker" as CB
+participant "PSP Adapter" as PSP
+queue "Broker: payments.retries" as QR
+queue "Broker: payments.dlq" as QD
+
+Web -> GW : POST /payments (idempotency-key)
+GW -> RL : check quota
+RL --> GW : ok
+GW -> API : create payment [sync]
+API -> R : get/set idempotency-key
+API -> DB : create pending
+API -> Q : enqueue request [async]
+API --> GW : 202 Accepted (trackingId)
+
+== Async processing ==
+Q -> W : consume request
+W -> CB : allowed?
+alt allowed
+  W -> PSP : charge [sync]
+  alt success
+    PSP --> W : approved
+    W -> DB : mark paid
+  else transient error
+    PSP --> W : timeout/5xx
+    W -> QR : enqueue retry (exp. backoff)
+  else permanent error
+    PSP --> W : declined
+    W -> QD : dead-letter
+  end
+else open circuit
+  W -> QR : fast retry later
+end
+
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+title Стратегія обробки помилок платежу — активіті-діаграма
+
+start
+:Отримано платіж (pending);\nЗапис у DB, перевірка idempotency;
+:Поставити в чергу payments.requests;
+
+repeat
+  :Взяти з черги;
+  if (Circuit Breaker PSP A closed?) then (Yes)
+    :Спробувати PSP A (timeout N сек);
+  else (No)
+    :Спробувати PSP B (fallback, timeout N сек);
+  endif
+
+  if (Результат OK?) then (Так)
+    :DB: status=paid;\nEmit OrderPaid;\nNotify success;
+    stop
+  endif
+
+  if (Permanent decline 4xx?) then (Так)
+    :DB: status=failed_declined;\nNotify failure (клієнту);\nBusiness alert if spike;
+    stop
+  endif
+
+  if (Transient error?) then (Так)
+    :Планувати повторну спробу:\nexponential backoff + jitter;\nІнкремент лічильника ретраїв;
+  endif
+repeat while (Ретраї < MAX_RETRIES?) is (Так)
+
+:Перевищено ліміт ретраїв;\nDB: status=failed_unrecoverable;
+:Надіслати в DLQ (деталі помилки, trace);
+:Сповістити чергу інцидентів (PagerDuty);\nNotify failure (клієнту з інструкціями);
+stop
+@enduml

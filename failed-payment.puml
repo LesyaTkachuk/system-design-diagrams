@@ -1,0 +1,74 @@
+@startuml
+title Стратегія обробки помилок платежу — послідовність
+
+actor Web
+participant "API Gateway" as GW
+participant "Payment API" as API
+database "Redis\n(Idempotency)" as R
+database "Payments DB" as DB
+queue "Broker:\npayments.requests" as Q
+participant "Payment Worker" as W
+participant "Circuit Breaker" as CB
+participant "PSP A Adapter" as PSPA
+participant "PSP B Adapter\n(Fallback)" as PSPB
+queue "Broker:\npayments.retries" as QR
+queue "Broker:\npayments.dlq" as QD
+participant "Alerting\n(PagerDuty/Email)" as Alert
+participant "Notification Service" as Notify
+participant "Observability\n(Logs/Tracing)" as Obs
+
+== Прийом запиту ==
+Web -> GW : POST /payments (idempotency-key)
+GW -> API : create payment [sync]
+API -> R : check/set key
+API -> DB : create status=pending
+API -> Q : enqueue request [async]
+API --> GW : 202 Accepted (trackingId)
+API -> Obs : audit log
+
+== Асинхронна обробка ==
+Q -> W : consume
+W -> CB : check PSP A circuit
+alt circuit closed
+  W -> PSPA : charge [sync, timeout]
+  alt approved
+    PSPA --> W : OK
+    W -> DB : status=paid
+    W -> Notify : send success [async]
+  else transient error (5xx/timeout)
+    PSPA --> W : error
+    W -> QR : retry with exp. backoff + jitter
+    W -> Obs : warn + metric(retry)
+  else permanent decline (4xx)
+    PSPA --> W : declined
+    W -> DB : status=failed_declined
+    W -> Notify : send failure [async]
+    W -> Alert : business alert (decline spike threshold)
+  end
+else circuit open (PSP A unhealthy)
+  W -> PSPB : fallback charge [sync, timeout]
+  alt fallback approved
+    PSPB --> W : OK
+    W -> DB : status=paid
+    W -> Notify : success [async]
+  else fallback error
+    PSPB --> W : error
+    W -> QR : retry with exp. backoff + jitter
+    W -> Obs : warn + metric(retry_fallback)
+  end
+end
+
+== Вичерпано ретраї ==
+QR -> W : consume (final attempt)
+W -> PSPA : charge or PSPB : charge
+alt still failing
+  W -> QD : dead-letter (attach error context)
+  W -> DB : status=failed_unrecoverable
+  W -> Notify : send failure + next steps [async]
+  W -> Alert : page on-call (SLO breach)
+  W -> Obs : error + trace id
+else success on retry
+  ... as above success path ...
+end
+
+@enduml
